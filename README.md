@@ -22,7 +22,7 @@ Tracks who books the 1-hour Playo slot each day. Members: Manjunath, Vineeth, Sh
 2. Open **Build → Realtime Database → Create Database** and pick any location.
 3. Choose **Start in test mode** and click Enable.
 4. Copy the database URL (looks like `https://xxxx-default-rtdb.firebaseio.com`).
-5. In GitHub, open `index.html`, click the pencil icon, and find `const DB_URL_RAW = "";`.
+5. In GitHub, open `index.html`, click the pencil icon, and find `const DB_URL = "...";`.
 6. Paste the URL between the quotes (no slash at the end), then click **Commit changes**.
 7. Wait a minute, then refresh the site. The status should say "Live: shared with all members".
 
