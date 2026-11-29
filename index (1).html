@@ -124,7 +124,7 @@ header p{color:var(--muted);margin:.5rem 0 0;max-width:56ch}
 /* ---------- SETTINGS ----------
    To share bookings between all 5 members, paste your Firebase Realtime
    Database URL between the quotes below. Leave empty to test locally (saved only in your browser). */
-const DB_URL_RAW = "";            // e.g. "https://my-badminton-default-rtdb.firebaseio.com"
+const DB_URL_RAW = "https://badminton-156d4-default-rtdb.firebaseio.com";            // e.g. "https://my-badminton-default-rtdb.firebaseio.com"
 const DB_URL = DB_URL_RAW.trim().replace(/\/+$/,"").replace(/\.json$/,"");   // cleans trailing slash
 const DELETE_PIN = "1234";     // 4-digit PIN needed to delete a booking. Change this!
 const DEFAULT_MEMBERS = ["Manjunath","Vineeth","Sharan","Yashwanth","Ajay"];
