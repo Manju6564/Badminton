@@ -1,38 +1,31 @@
 # Badminton Booking Rota
 
-Tracks who books the 1-hour Playo slot each day. Members: Manjunath, Vineeth, Sharan, Yashwanth, Ajay. There is no booking limit. The site counts how many times each person has booked, and "Next to book" points to whoever has booked the fewest times. A guest who pays on a day can be marked with "Someone else" and is not counted for any member.
+Tracks who books the Playo slot each day (1 hour by default, extra hours can be added). Members: Manjunath, Vineeth, Sharan, Yashwanth, Ajay. The site counts how many times each person has booked, and "Next to book" points to whoever has booked the fewest times. A guest who pays can be marked with "Someone else" and is not counted for any member.
 
 ## Files
-- `index.html` : the whole website
+- `index.html` : the whole website (name must be exactly this, lowercase)
 - `README.md` : this guide
 
-## 1. Upload to GitHub
-1. Sign in at github.com and click **New repository**.
-2. Name it `badminton-booking`, set it to **Public**, and click **Create repository**.
-3. Click **uploading an existing file**, drag in `index.html` and `README.md`, then click **Commit changes**.
+## Settings (top of the script in index.html)
+- `const DB_URL = "..."` : your Firebase Realtime Database URL
+- `const PIN = "1234";` : 4-digit PIN needed to add, delete or edit names. Change it before sharing the link.
+- `const MAX_HOURS_PER_DAY = 4;` : how many hours can be booked on one day
 
-## 2. Turn on GitHub Pages
-1. In the repository, open **Settings → Pages**.
-2. Under **Build and deployment**, set Source to **Deploy from a branch**.
-3. Choose branch `main` and folder `/ (root)`, then click **Save**.
-4. Wait about a minute. Your site is at `https://<your-username>.github.io/badminton-booking/`.
+## Upload to GitHub
+1. Create a new Public repository and upload `index.html` and `README.md` (**Add file → Upload files**), then click Commit changes.
+2. Open **Settings → Pages**, set Source to **Deploy from a branch**, choose `main` and `/ (root)`, and Save.
+3. Wait a minute or two. The site is at `https://<your-username>.github.io/<repo-name>/`.
 
-## 3. Share data between all members (Firebase)
-1. Go to console.firebase.google.com and click **Create a project** (turn off Analytics).
-2. Open **Build → Realtime Database → Create Database** and pick any location.
-3. Choose **Start in test mode** and click Enable.
-4. Copy the database URL (looks like `https://xxxx-default-rtdb.firebaseio.com`).
-5. In GitHub, open `index.html`, click the pencil icon, and find `const DB_URL = "...";`.
-6. Paste the URL between the quotes (no slash at the end), then click **Commit changes**.
-7. Wait a minute, then refresh the site. The status should say "Live: shared with all members".
-
-Test mode expires after 30 days. When it does, open Realtime Database → **Rules** in Firebase and extend or re-publish the rules.
-
-## Delete PIN
-Anyone can add a booking. Deleting needs a 4-digit PIN. Set yours in `index.html` at `const DELETE_PIN = "1234";` (change it before sharing the link).
+## Firebase (shared data)
+1. At console.firebase.google.com create a project, then **Build → Realtime Database → Create Database → test mode**.
+2. Copy the database URL (like `https://xxxx-default-rtdb.firebaseio.com`) into `const DB_URL`.
+3. Under **Rules**, use `{ "rules": { ".read": true, ".write": true } }` and click Publish.
+4. Refresh the site. The status should say "Live: shared with all members".
 
 ## Daily use
 1. Open the site and tap your name at the top.
-2. Tap the day you booked on Playo, then press **I booked this on Playo**.
-3. If a guest paid, tap **Someone else**, pick the day, and enter the guest's name.
-4. Check **Times booked** to see the counts. The person with the lowest count books next.
+2. Tap the day you booked on Playo and press **I booked this on Playo**. Enter the PIN.
+3. If you book one more hour the same day, press **Add extra hour** on that day.
+4. If a guest paid, tap **Someone else**, pick the day, enter the PIN and the guest's name.
+5. To remove a booking, press **Delete** next to it and enter the PIN.
+6. Check **Times booked** for the counts. The person with the lowest count books next.
