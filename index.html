@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Badminton Booking Rota</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f1; --surface:#ffffff; --ink:#14261f; --muted:#5d6f66; --line:#d9e0d8;
+  --court:#0e5a47; --court-soft:#e1efe9; --accent:#e8b923; --danger:#b3412f;
+  --c0:#0e5a47; --c1:#d1495b; --c2:#2e86ab; --c3:#e8a317; --c4:#7b4fa0;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1815; --surface:#16251f; --ink:#e8f0eb; --muted:#9bb0a5; --line:#28403a; --court:#4fc3a0; --court-soft:#1c3a31; --accent:#f0c63e; --danger:#ee8a77;
+  --c0:#4fc3a0; --c1:#ef7a89; --c2:#5bb4d8; --c3:#f0b84a; --c4:#b48ad6;}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 56px}
+h1,h2{font-family:'Bricolage Grotesque',Figtree,sans-serif;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;line-height:1}
+header p{color:var(--muted);margin:.5rem 0 0;max-width:56ch}
+.status{display:inline-block;margin-top:.75rem;font-size:.85rem;padding:2px 10px;border-radius:999px;background:var(--court-soft);color:var(--court)}
+.status.warn{background:#f6e6c0;color:#6b4e00}
+
+.who{margin:24px 0 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.who b{margin-right:4px}
+.chip{border:2px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 14px;border-radius:999px;font:inherit;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px}
+.chip i{width:12px;height:12px;border-radius:50%;display:block}
+.chip small{color:var(--muted);font-weight:500}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.chip[aria-pressed=true] small{color:inherit;opacity:.8}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:.9rem}
+.who .linkbtn{margin-left:auto}
+
+.next{margin:8px 0 0;padding:10px 14px;border-radius:10px;background:var(--court-soft);color:var(--ink);font-size:.95rem}
+
+.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;margin-top:16px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.nav h2{font-size:1.4rem}
+.nav button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;width:38px;height:38px;font-size:1.1rem;cursor:pointer}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow span{font-size:.78rem;color:var(--muted);text-align:center;padding-bottom:4px}
+.day{aspect-ratio:1/1.05;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px;font:inherit;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;min-width:0;overflow:hidden}
+.day .n{font-weight:600;font-size:.9rem}
+.day .by{display:flex;flex-direction:column;gap:1px;width:100%}
+.day .by span{font-size:.64rem;font-weight:600;color:#fff;background:var(--dc);border-radius:4px;padding:0 4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day .by span.more{background:var(--muted)}
+.day.empty{visibility:hidden}
+.day.today .n{background:var(--accent);color:#14261f;border-radius:6px;padding:0 6px}
+.day.sel{outline:3px solid var(--court);outline-offset:1px}
+@media(prefers-color-scheme:dark){.day .by span{color:#0e1815}}
+
+.side h2{font-size:1.25rem}
+.side .sub{color:var(--muted);font-size:.95rem;margin:2px 0 14px}
+.entries{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.entry{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500}
+.entry i{width:14px;height:14px;border-radius:50%;background:var(--dc);flex:none}
+.entry span{flex:1;min-width:0}
+.entry small{display:block;color:var(--muted);font-weight:400}
+.entry button{border:1px solid var(--danger);color:var(--danger);background:transparent;border-radius:8px;padding:4px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.empty-state{padding:12px;border-radius:10px;border:1px dashed var(--line);margin-bottom:14px;color:var(--muted)}
+.primary{width:100%;border:0;border-radius:10px;padding:12px;font:inherit;font-weight:600;font-size:1rem;cursor:pointer;background:var(--court);color:#fff}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+@media(prefers-color-scheme:dark){.primary{color:#0e1815}}
+.hint{font-size:.85rem;color:var(--muted);margin-top:8px}
+
+.tally{margin-top:20px}
+.tally h2{font-size:1.1rem}
+.tally .sub{color:var(--muted);font-size:.85rem;margin:2px 0 10px}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:90px 1fr auto;align-items:center;gap:8px;font-size:.9rem}
+.row .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pips{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar{display:block;height:100%;background:var(--dc);border-radius:5px}
+.row small{color:var(--muted);white-space:nowrap}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Who books today?</h1>
+    <p>One court, one hour a day on Playo (extra hours can be added too). Whoever books marks it here, so you can see the counts and share the cost fairly.</p>
+    <span id="status" class="status">Connecting…</span>
+  </header>
+
+  <div class="who" id="who"></div>
+  <div class="next" id="next"></div>
+
+  <div class="layout">
+    <section class="panel">
+      <div class="nav">
+        <button id="prev" aria-label="Previous month">‹</button>
+        <h2 id="monthLabel"></h2>
+        <button id="nextM" aria-label="Next month">›</button>
+      </div>
+      <div class="dow"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <aside>
+      <div class="panel side">
+        <h2 id="selLabel"></h2>
+        <p class="sub" id="selSub"></p>
+        <ul class="entries" id="entries"></ul>
+        <button class="primary" id="toggle"></button>
+        <p class="hint" id="hint"></p>
+      </div>
+      <div class="panel tally">
+        <h2>Times booked</h2>
+        <p class="sub" id="roundSub"></p>
+        <div class="rows" id="rows"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+/* ---------- SETTINGS ---------- */
+const DB_URL = "https://badminton-156d4-default-rtdb.firebaseio.com";   // Firebase Realtime Database URL (no slash at the end)
+const PIN = "1234";            // 4-digit PIN needed to ADD or DELETE a booking. Change this!
+const MAX_HOURS_PER_DAY = 4;   // how many hours can be booked on one day
+const DEFAULT_MEMBERS = ["Manjunath","Vineeth","Sharan","Yashwanth","Ajay"];
+/* ------------------------------ */
+
+const $ = id => document.getElementById(id);
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+let members = [...DEFAULT_MEMBERS];
+let bookings = {};          // { "2026-12-04": { h1: 2, h2: "o:Ravi" } }  (member index, or "o:Guest name")
+let me = Number(safeGet("me") ?? 0);
+const now = new Date();
+let view = new Date(now.getFullYear(), now.getMonth(), 1);
+let selected = key(now);
+
+function safeGet(k){ try{return localStorage.getItem("bb2_"+k)}catch{return null} }
+function safeSet(k,v){ try{localStorage.setItem("bb2_"+k,v)}catch{} }
+function key(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+const colorOf = i => `var(--c${i%5})`;
+const isGuest = v => typeof v === "string";
+const nameOf = v => isGuest(v) ? v.slice(2) + " (guest)" : members[v];
+const colorFor = v => isGuest(v) ? "var(--muted)" : colorOf(v);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* A day holds a list of bookings (one per hour). Older data stored a single value; both work. */
+function toList(v){
+  if(v===undefined || v===null) return [];
+  if(typeof v==="number" || typeof v==="string") return [v];
+  if(Array.isArray(v)) return v.filter(x=>x!==null && x!==undefined);
+  return Object.keys(v).sort((a,b)=>parseInt(a.slice(1))-parseInt(b.slice(1))).map(k=>v[k]);
+}
+function toObj(list){ const o={}; list.forEach((v,i)=>o["h"+(i+1)]=v); return o; }
+const dayList = date => toList(bookings[date]);
+const used = i => Object.keys(bookings).reduce((n,d)=>n+dayList(d).filter(v=>v===i).length,0);
+const guestCount = () => Object.keys(bookings).reduce((n,d)=>n+dayList(d).filter(isGuest).length,0);
+
+/* ---------- storage ---------- */
+function f(url,opt){ const c=new AbortController(); const t=setTimeout(()=>c.abort(),10000); return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(t)); }
+function setStatus(t,warn){ const s=$("status"); s.textContent=t; s.className="status"+(warn?" warn":""); }
+async function load(){
+  if(!DB_URL){
+    try{
+      bookings = JSON.parse(safeGet("bookings")||"{}");
+      members = JSON.parse(safeGet("members")||"null") || members;
+    }catch{}
+    setStatus("Local test mode: saved only on this device.", true);
+    return;
+  }
+  try{
+    const all = await f(DB_URL+"/.json").then(r=>r.json()) || {};
+    if(all.error){ setStatus("Database says: "+all.error+". Check the Firebase rules.", true); return; }
+    bookings = all.bookings || {};
+    if(Array.isArray(all.members) && all.members.length===5) members = all.members.map(x=>x||"Member");
+    setStatus("Live: shared with all members");
+  }catch{ setStatus("Can't reach the database. Check DB_URL and rules (showing saved view).", true); }
+}
+/* Read the day fresh, change its list, write it back. fn returns the new list, or null to cancel. */
+async function updateDay(date, fn){
+  let cur = bookings[date];
+  const url = `${DB_URL}/bookings/${date}.json`;
+  if(DB_URL){
+    try{
+      cur = await f(url).then(r=>r.json());
+      if(cur && typeof cur==="object" && !Array.isArray(cur) && "error" in cur){ setStatus("Database says: "+cur.error+". Check the Firebase rules.", true); return false; }
+    }catch{ setStatus("Save failed. Check your connection.", true); return false; }
+  }
+  const list = fn(toList(cur));
+  if(list===null) return false;
+  if(DB_URL){
+    try{
+      await f(url, list.length ? {method:"PUT",body:JSON.stringify(toObj(list))} : {method:"DELETE"});
+      setStatus("Live: shared with all members");
+    }catch{ setStatus("Save failed. Check your connection.", true); return false; }
+  }
+  if(list.length) bookings[date]=toObj(list); else delete bookings[date];
+  if(!DB_URL) safeSet("bookings",JSON.stringify(bookings));
+  return true;
+}
+async function saveMembers(){
+  if(!DB_URL){ safeSet("members",JSON.stringify(members)); return; }
+  try{ await f(DB_URL+"/members.json",{method:"PUT",body:JSON.stringify(members)}); }catch{ setStatus("Save failed.", true); }
+}
+function askPin(action){
+  const p = prompt(`Enter the 4-digit PIN to ${action}:`);
+  if(p===null) return false;
+  if(p.trim()!==PIN){ alert("Wrong PIN. Nothing was changed."); return false; }
+  return true;
+}
+
+/* ---------- render ---------- */
+function renderWho(){
+  const w = $("who"); w.innerHTML = "<b>I'm</b>";
+  members.forEach((name,i)=>{
+    const b = document.createElement("button");
+    b.className="chip"; b.setAttribute("aria-pressed", i===me);
+    b.innerHTML = `<i style="background:${colorOf(i)}"></i>${esc(name)} <small>${used(i)} booked</small>`;
+    b.onclick = ()=>{ me=i; safeSet("me",i); render(); };
+    w.append(b);
+  });
+  const g = document.createElement("button");
+  g.className="chip"; g.setAttribute("aria-pressed", me===-1);
+  g.innerHTML = `<i style="background:var(--muted)"></i>Someone else`;
+  g.onclick = ()=>{ me=-1; safeSet("me",-1); render(); };
+  w.append(g);
+  const e = document.createElement("button");
+  e.className="linkbtn"; e.textContent="Edit names";
+  e.onclick = async ()=>{
+    if(!askPin("edit member names")) return;
+    const v = prompt("Enter the 5 member names, separated by commas:", members.join(", "));
+    if(!v) return;
+    const list = v.split(",").map(s=>s.trim()).filter(Boolean).slice(0,5);
+    while(list.length<5) list.push("Member "+(list.length+1));
+    members = list; await saveMembers(); render();
+  };
+  w.append(e);
+}
+
+function renderNext(){
+  const min = Math.min(...members.map((_,i)=>used(i)));
+  const names = members.map((n,i)=>[n,i]).filter(([,i])=>used(i)===min).map(([n])=>esc(n));
+  $("next").innerHTML = `<b>Next to book:</b> ${names.join(", ")} (${min} time${min===1?"":"s"} so far)`;
+}
+
+function renderCalendar(){
+  $("monthLabel").textContent = MONTHS[view.getMonth()]+" "+view.getFullYear();
+  const g = $("grid"); g.innerHTML="";
+  const first = view.getDay(), days = new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+  for(let i=0;i<first;i++){ const x=document.createElement("div"); x.className="day empty"; g.append(x); }
+  for(let d=1; d<=days; d++){
+    const date = key(new Date(view.getFullYear(),view.getMonth(),d));
+    const list = dayList(date);
+    const b = document.createElement("button");
+    b.className = "day"+(date===key(now)?" today":"")+(date===selected?" sel":"");
+    b.setAttribute("aria-label", list.length ? `${date}, booked by ${list.map(nameOf).join(" and ")}` : `${date}, not booked`);
+    const chips = list.slice(0,2).map(v=>`<span style="--dc:${colorFor(v)}">${esc(nameOf(v))}</span>`).join("")
+                + (list.length>2 ? `<span class="more">+${list.length-2} more</span>` : "");
+    b.innerHTML = `<span class="n">${d}</span>` + (list.length ? `<span class="by">${chips}</span>` : "");
+    b.onclick = ()=>{ selected=date; render(); };
+    g.append(b);
+  }
+}
+
+function renderDay(){
+  const [y,m,d] = selected.split("-").map(Number);
+  $("selLabel").textContent = new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+  const list = dayList(selected);
+  $("selSub").textContent = list.length ? `${list.length} hour${list.length>1?"s":""} booked on Playo` : "Nothing booked yet";
+
+  const ul = $("entries"); ul.innerHTML="";
+  if(!list.length){ ul.innerHTML = `<li class="empty-state">Not booked yet</li>`; }
+  list.forEach((v,idx)=>{
+    const li = document.createElement("li"); li.className="entry"; li.style.setProperty("--dc",colorFor(v));
+    li.innerHTML = `<i></i><span>${esc(nameOf(v))}<small>Hour ${idx+1}</small></span><button type="button">Delete</button>`;
+    li.querySelector("button").onclick = async ()=>{
+      if(!askPin("delete this booking")) return;
+      if(await updateDay(selected, l=>{ const k=l.findIndex(x=>x===v); if(k<0) return null; const c=[...l]; c.splice(k,1); return c; })) render();
+    };
+    ul.append(li);
+  });
+
+  const t = $("toggle"), hint = $("hint");
+  const full = list.length >= MAX_HOURS_PER_DAY;
+  const extra = list.length > 0;
+  const who = me===-1 ? "a guest" : members[me];
+  t.disabled = full;
+  t.textContent = full ? `Maximum ${MAX_HOURS_PER_DAY} hours reached`
+                : me===-1 ? (extra ? "Add extra hour (guest paid)" : "A guest paid on Playo")
+                : (extra ? `Add extra hour (${members[me]})` : `I booked this on Playo (${members[me]})`);
+  hint.textContent = full ? "Delete a booking (needs the PIN) to add another."
+                : me===-1 ? "For someone outside the 5 members. Not counted for any member. Needs the PIN."
+                : `Adds 1 to ${members[me]}'s count (now ${used(me)}). Needs the PIN.`;
+  t.onclick = async ()=>{
+    if(!askPin("add this booking")) return;
+    let who2 = me;
+    if(me===-1){
+      const n = (prompt("Guest's name:")||"").trim();
+      if(!n) return;
+      who2 = "o:"+n;
+    }
+    const ok = await updateDay(selected, l=>{
+      if(l.length>=MAX_HOURS_PER_DAY){ alert("This day already has the maximum hours."); return null; }
+      return [...l, who2];
+    });
+    render();
+  };
+}
+
+function renderTally(){
+  const counts = members.map((_,i)=>used(i));
+  const guests = guestCount();
+  const total = counts.reduce((a,b)=>a+b,0) + guests;
+  const max = Math.max(1,...counts);
+  $("roundSub").textContent = `${total} hour${total===1?"":"s"} booked in total`;
+  $("rows").innerHTML = members.map((n,i)=>
+    `<div class="row"><span class="name">${esc(n)}</span><div class="pips"><span class="bar" style="--dc:${colorOf(i)};width:${counts[i]/max*100}%"></span></div><small>${counts[i]}</small></div>`
+  ).join("") + (guests ? `<div class="row"><span class="name">Guests</span><span></span><small>${guests}</small></div>` : "");
+}
+
+function render(){ renderWho(); renderNext(); renderCalendar(); renderDay(); renderTally(); }
+
+$("prev").onclick = ()=>{ view = new Date(view.getFullYear(),view.getMonth()-1,1); render(); };
+$("nextM").onclick = ()=>{ view = new Date(view.getFullYear(),view.getMonth()+1,1); render(); };
+
+render();                       // show the page straight away
+load().then(render);            // then fetch shared data
+if(DB_URL) setInterval(()=>load().then(render), 20000);
+</script>
+</body>
+</html>
