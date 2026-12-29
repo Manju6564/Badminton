@@ -127,7 +127,7 @@ header p{color:var(--muted);margin:.5rem 0 0;max-width:56ch}
         <p class="hint" id="hint"></p>
       </div>
       <div class="panel tally">
-        <h2>Times booked</h2>
+        <h2 id="tallyTitle">Times booked</h2>
         <p class="sub" id="roundSub"></p>
         <div class="rows" id="rows"></div>
       </div>
@@ -181,8 +181,12 @@ function toObj(list){ const o={}; list.forEach((v,i)=>o["h"+(i+1)]=v); return o;
 const money = n => "₹" + (Math.round(n*100)/100).toLocaleString("en-IN");
 function rateFor(date){ const [y,m,d]=date.split("-").map(Number); const wd=new Date(y,m-1,d).getDay(); return (wd===0||wd===6) ? WEEKEND_RATE : WEEKDAY_RATE; }
 const dayList = date => toList(bookings[date]);
-const used = i => Object.keys(bookings).reduce((n,d)=>n+dayList(d).filter(v=>v===i).length,0);
-const guestCount = () => Object.keys(bookings).reduce((n,d)=>n+dayList(d).filter(isGuest).length,0);
+const monthKey = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+const viewKey = () => monthKey(view);
+const monthShort = () => MONTHS[view.getMonth()].slice(0,3);
+/* counts are per month (the month shown on the calendar), because members settle monthly */
+const used = (i, prefix=viewKey()) => Object.keys(bookings).filter(d=>d.startsWith(prefix)).reduce((n,d)=>n+dayList(d).filter(v=>v===i).length,0);
+const guestCount = (prefix=viewKey()) => Object.keys(bookings).filter(d=>d.startsWith(prefix)).reduce((n,d)=>n+dayList(d).filter(isGuest).length,0);
 
 /* ---------- storage ---------- */
 function f(url,opt){ const c=new AbortController(); const t=setTimeout(()=>c.abort(),10000); return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(t)); }
@@ -243,7 +247,7 @@ function renderWho(){
   members.forEach((name,i)=>{
     const b = document.createElement("button");
     b.className="chip"; b.setAttribute("aria-pressed", i===me);
-    b.innerHTML = `<i style="background:${colorOf(i)}"></i>${esc(name)} <small>${used(i)} booked</small>`;
+    b.innerHTML = `<i style="background:${colorOf(i)}"></i>${esc(name)} <small>${used(i)} in ${monthShort()}</small>`;
     b.onclick = ()=>{ me=i; safeSet("me",i); render(); };
     w.append(b);
   });
@@ -268,7 +272,7 @@ function renderWho(){
 function renderNext(){
   const min = Math.min(...members.map((_,i)=>used(i)));
   const names = members.map((n,i)=>[n,i]).filter(([,i])=>used(i)===min).map(([n])=>esc(n));
-  $("next").innerHTML = `<b>Next to book:</b> ${names.join(", ")} (${min} time${min===1?"":"s"} so far)`;
+  $("next").innerHTML = `<b>Next to book:</b> ${names.join(", ")} (${min} time${min===1?"":"s"} in ${MONTHS[view.getMonth()]})`;
 }
 
 function renderCalendar(){
@@ -318,7 +322,7 @@ function renderDay(){
                 : (extra ? `Add extra hour (${members[me]})` : `I booked this on Playo (${members[me]})`);
   hint.textContent = full ? "Delete a booking (needs the PIN) to add another."
                 : me===-1 ? "For someone outside the 5 members. Not counted for any member. Needs the PIN."
-                : `${members[me]} paid ${money(rateFor(selected))} for this hour (count becomes ${used(me)+1}). Needs the PIN.`;
+                : `${members[me]} paid ${money(rateFor(selected))} for this hour (${used(me, selected.slice(0,7))+1} in ${MONTHS[Number(selected.slice(5,7))-1]}). Needs the PIN.`;
   t.onclick = async ()=>{
     if(!askPin("add this booking")) return;
     let who2 = me;
@@ -340,7 +344,8 @@ function renderTally(){
   const guests = guestCount();
   const total = counts.reduce((a,b)=>a+b,0) + guests;
   const max = Math.max(1,...counts);
-  $("roundSub").textContent = `${total} hour${total===1?"":"s"} booked in total`;
+  $("tallyTitle").textContent = "Times booked · "+MONTHS[view.getMonth()]+" "+view.getFullYear();
+  $("roundSub").textContent = `${total} hour${total===1?"":"s"} booked in ${MONTHS[view.getMonth()]}`;
   $("rows").innerHTML = members.map((n,i)=>
     `<div class="row"><span class="name">${esc(n)}</span><div class="pips"><span class="bar" style="--dc:${colorOf(i)};width:${counts[i]/max*100}%"></span></div><small>${counts[i]}</small></div>`
   ).join("") + (guests ? `<div class="row"><span class="name">Guests</span><span></span><small>${guests}</small></div>` : "");

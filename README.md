@@ -30,4 +30,4 @@ Tracks who books the Playo slot each day (1 hour by default, extra hours can be 
 4. If a guest paid, tap **Someone else**, pick the day, enter the PIN and the guest's name.
 5. To remove a booking, press **Delete** next to it and enter the PIN.
 6. At the end of the month, open that month on the calendar and read the **Settlement** panel. It shows what each person paid, their equal share, and who pays whom. Guest hours are not split.
-7. Check **Times booked** for the counts. The person with the lowest count books next.
+7. **Times booked**, the counts on the name chips and **Next to book** follow the month shown on the calendar, so they start fresh each month. The person with the lowest count that month books next.
