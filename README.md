@@ -8,6 +8,7 @@ Tracks who books the Playo slot each day (1 hour by default, extra hours can be 
 
 ## Settings (top of the script in index.html)
 - `const DB_URL = "..."` : your Firebase Realtime Database URL
+- `const WEEKDAY_RATE = 350;` and `const WEEKEND_RATE = 400;` : price per hour (Mon–Fri / Sat–Sun)
 - `const PIN = "1234";` : 4-digit PIN needed to add, delete or edit names. Change it before sharing the link.
 - `const MAX_HOURS_PER_DAY = 4;` : how many hours can be booked on one day
 
@@ -28,4 +29,5 @@ Tracks who books the Playo slot each day (1 hour by default, extra hours can be 
 3. If you book one more hour the same day, press **Add extra hour** on that day.
 4. If a guest paid, tap **Someone else**, pick the day, enter the PIN and the guest's name.
 5. To remove a booking, press **Delete** next to it and enter the PIN.
-6. Check **Times booked** for the counts. The person with the lowest count books next.
+6. At the end of the month, open that month on the calendar and read the **Settlement** panel. It shows what each person paid, their equal share, and who pays whom. Guest hours are not split.
+7. Check **Times booked** for the counts. The person with the lowest count books next.

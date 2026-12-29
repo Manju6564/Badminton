@@ -81,6 +81,18 @@ header p{color:var(--muted);margin:.5rem 0 0;max-width:56ch}
 .pips{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .bar{display:block;height:100%;background:var(--dc);border-radius:5px}
 .row small{color:var(--muted);white-space:nowrap}
+ .settle{margin-top:20px}
+.settle h2{font-size:1.1rem}
+.settle .sub{color:var(--muted);font-size:.85rem;margin:2px 0 10px}
+.stbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.stbl th{text-align:right;font-weight:500;color:var(--muted);padding:2px 0 6px}
+.stbl th:first-child,.stbl td:first-child{text-align:left}
+.stbl td{text-align:right;padding:5px 0;border-top:1px solid var(--line)}
+.get{color:var(--court);font-weight:600}
+.owe{color:var(--danger);font-weight:600}
+.pay{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.pay li{padding:8px 10px;border-radius:8px;background:var(--court-soft);font-size:.92rem}
+.note{font-size:.8rem;color:var(--muted);margin-top:10px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 </style>
 </head>
@@ -119,6 +131,13 @@ header p{color:var(--muted);margin:.5rem 0 0;max-width:56ch}
         <p class="sub" id="roundSub"></p>
         <div class="rows" id="rows"></div>
       </div>
+      <div class="panel settle">
+        <h2 id="setTitle">Settlement</h2>
+        <p class="sub" id="setSub"></p>
+        <table class="stbl" id="setTable"></table>
+        <ul class="pay" id="payList"></ul>
+        <p class="note">Cost is split equally between the 5 members. Guest hours are not split. Weekdays ₹350, weekends ₹400.</p>
+      </div>
     </aside>
   </div>
 </div>
@@ -128,6 +147,8 @@ header p{color:var(--muted);margin:.5rem 0 0;max-width:56ch}
 const DB_URL = "https://badminton-156d4-default-rtdb.firebaseio.com";   // Firebase Realtime Database URL (no slash at the end)
 const PIN = "1234";            // 4-digit PIN needed to ADD or DELETE a booking. Change this!
 const MAX_HOURS_PER_DAY = 4;   // how many hours can be booked on one day
+const WEEKDAY_RATE = 350;     // Rs per hour, Monday to Friday
+const WEEKEND_RATE = 400;     // Rs per hour, Saturday and Sunday
 const DEFAULT_MEMBERS = ["Manjunath","Vineeth","Sharan","Yashwanth","Ajay"];
 /* ------------------------------ */
 
@@ -157,6 +178,8 @@ function toList(v){
   return Object.keys(v).sort((a,b)=>parseInt(a.slice(1))-parseInt(b.slice(1))).map(k=>v[k]);
 }
 function toObj(list){ const o={}; list.forEach((v,i)=>o["h"+(i+1)]=v); return o; }
+const money = n => "₹" + (Math.round(n*100)/100).toLocaleString("en-IN");
+function rateFor(date){ const [y,m,d]=date.split("-").map(Number); const wd=new Date(y,m-1,d).getDay(); return (wd===0||wd===6) ? WEEKEND_RATE : WEEKDAY_RATE; }
 const dayList = date => toList(bookings[date]);
 const used = i => Object.keys(bookings).reduce((n,d)=>n+dayList(d).filter(v=>v===i).length,0);
 const guestCount = () => Object.keys(bookings).reduce((n,d)=>n+dayList(d).filter(isGuest).length,0);
@@ -271,13 +294,13 @@ function renderDay(){
   const [y,m,d] = selected.split("-").map(Number);
   $("selLabel").textContent = new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
   const list = dayList(selected);
-  $("selSub").textContent = list.length ? `${list.length} hour${list.length>1?"s":""} booked on Playo` : "Nothing booked yet";
+  $("selSub").textContent = list.length ? `${list.length} hour${list.length>1?"s":""} booked on Playo · ${money(list.length*rateFor(selected))}` : "Nothing booked yet";
 
   const ul = $("entries"); ul.innerHTML="";
   if(!list.length){ ul.innerHTML = `<li class="empty-state">Not booked yet</li>`; }
   list.forEach((v,idx)=>{
     const li = document.createElement("li"); li.className="entry"; li.style.setProperty("--dc",colorFor(v));
-    li.innerHTML = `<i></i><span>${esc(nameOf(v))}<small>Hour ${idx+1}</small></span><button type="button">Delete</button>`;
+    li.innerHTML = `<i></i><span>${esc(nameOf(v))}<small>Hour ${idx+1} · ${isGuest(v) ? "paid by guest, not split" : money(rateFor(selected))}</small></span><button type="button">Delete</button>`;
     li.querySelector("button").onclick = async ()=>{
       if(!askPin("delete this booking")) return;
       if(await updateDay(selected, l=>{ const k=l.findIndex(x=>x===v); if(k<0) return null; const c=[...l]; c.splice(k,1); return c; })) render();
@@ -295,7 +318,7 @@ function renderDay(){
                 : (extra ? `Add extra hour (${members[me]})` : `I booked this on Playo (${members[me]})`);
   hint.textContent = full ? "Delete a booking (needs the PIN) to add another."
                 : me===-1 ? "For someone outside the 5 members. Not counted for any member. Needs the PIN."
-                : `Adds 1 to ${members[me]}'s count (now ${used(me)}). Needs the PIN.`;
+                : `${members[me]} paid ${money(rateFor(selected))} for this hour (count becomes ${used(me)+1}). Needs the PIN.`;
   t.onclick = async ()=>{
     if(!askPin("add this booking")) return;
     let who2 = me;
@@ -323,7 +346,41 @@ function renderTally(){
   ).join("") + (guests ? `<div class="row"><span class="name">Guests</span><span></span><small>${guests}</small></div>` : "");
 }
 
-function render(){ renderWho(); renderNext(); renderCalendar(); renderDay(); renderTally(); }
+function renderSettle(){
+  const prefix = view.getFullYear()+"-"+String(view.getMonth()+1).padStart(2,"0");
+  $("setTitle").textContent = "Settlement · "+MONTHS[view.getMonth()]+" "+view.getFullYear();
+  const paid = members.map(()=>0); let hours=0, guestHours=0;
+  Object.keys(bookings).filter(d=>d.startsWith(prefix)).forEach(d=>{
+    dayList(d).forEach(v=>{ if(isGuest(v)){ guestHours++; } else if(paid[v]!==undefined){ paid[v]+=rateFor(d); hours++; } });
+  });
+  const total = paid.reduce((a,b)=>a+b,0);
+  const n = members.length, share = total/n;
+  if(!total){
+    $("setSub").textContent = "No member bookings this month yet.";
+    $("setTable").innerHTML=""; $("payList").innerHTML=""; return;
+  }
+  $("setSub").textContent = `${hours} hour${hours===1?"":"s"} · total ${money(total)} · each person's share ${money(share)}`;
+  const bal = paid.map(p=>Math.round((p-share)*100)/100);
+  $("setTable").innerHTML = `<tr><th>Member</th><th>Paid</th><th>Share</th><th>Balance</th></tr>` + members.map((nm,i)=>{
+    const b = bal[i];
+    const cell = Math.abs(b)<0.005 ? "settled" : b>0 ? `<span class="get">gets ${money(b)}</span>` : `<span class="owe">owes ${money(-b)}</span>`;
+    return `<tr><td>${esc(nm)}</td><td>${money(paid[i])}</td><td>${money(share)}</td><td>${cell}</td></tr>`;
+  }).join("");
+  // who pays whom (fewest payments)
+  const cr = bal.map((b,i)=>({i,b})).filter(x=>x.b>0.005).sort((a,b)=>b.b-a.b);
+  const dr = bal.map((b,i)=>({i,b:-b})).filter(x=>x.b>0.005).sort((a,b)=>b.b-a.b);
+  const out=[];
+  while(cr.length && dr.length){
+    const a = Math.min(cr[0].b, dr[0].b);
+    out.push(`<li><b>${esc(members[dr[0].i])}</b> pays <b>${esc(members[cr[0].i])}</b> ${money(a)}</li>`);
+    cr[0].b-=a; dr[0].b-=a;
+    if(cr[0].b<0.005) cr.shift();
+    if(dr.length && dr[0].b<0.005) dr.shift();
+  }
+  $("payList").innerHTML = out.join("") || `<li>Everyone is already settled.</li>`;
+}
+
+function render(){ renderWho(); renderNext(); renderCalendar(); renderDay(); renderTally(); renderSettle(); }
 
 $("prev").onclick = ()=>{ view = new Date(view.getFullYear(),view.getMonth()-1,1); render(); };
 $("nextM").onclick = ()=>{ view = new Date(view.getFullYear(),view.getMonth()+1,1); render(); };
